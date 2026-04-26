@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Real-time system resource monitoring dashboard - CPU, memory, disk, network, and process monitoring">
+    <title>System Monitor — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Header -->
+    <header id="main-header">
+        <div class="header-left">
+            <div class="logo-pulse"></div>
+            <h1>◆ SYSTEM MONITOR</h1>
+        </div>
+        <div class="header-center">
+            <span id="hostname" class="header-tag">—</span>
+            <span id="os-info" class="header-tag dim">—</span>
+            <span id="docker-status" class="header-tag" style="display: none;">🐳 Docker</span>
+            <span id="temp-status" class="header-tag" style="display: none;">🌡️</span>
+        </div>
+        <div class="header-right">
+            <span id="battery-status" class="header-tag" style="display: none;">🔋</span>
+            <span id="uptime" class="header-tag">Uptime: —</span>
+            <span id="clock" class="header-tag accent">⏰ --:--:--</span>
+        </div>
+    </header>
+
+    <!-- Alert Bar -->
+    <div id="alert-bar" class="alert-bar hidden">
+        <span id="alert-text"></span>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-grid">
+        <!-- CPU Panel -->
+        <section class="panel cpu-panel" id="cpu-panel">
+            <div class="panel-header">
+                <span class="panel-icon">⚡</span>
+                <h2>CPU</h2>
+                <span id="cpu-overall" class="panel-value">0%</span>
+            </div>
+            <div class="panel-body">
+                <div class="chart-container">
+                    <canvas id="cpu-chart"></canvas>
+                </div>
+                <div id="cpu-cores" class="core-grid"></div>
+                <div class="cpu-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">Frequency</span>
+                        <span id="cpu-freq" class="meta-value">— MHz</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Load Avg</span>
+                        <span id="load-avg" class="meta-value">— / — / —</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Cores</span>
+                        <span id="cpu-cores-count" class="meta-value">—</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Memory Panel -->
+        <section class="panel memory-panel" id="memory-panel">
+            <div class="panel-header">
+                <span class="panel-icon">🧠</span>
+                <h2>Memory</h2>
+                <span id="mem-overall" class="panel-value">0%</span>
+            </div>
+            <div class="panel-body">
+                <div class="chart-container small">
+                    <canvas id="mem-chart"></canvas>
+                </div>
+                <div class="mem-stats">
+                    <div class="stat-row">
+                        <span class="stat-label">Used</span>
+                        <div class="stat-bar-container">
+                            <div id="mem-bar" class="stat-bar" style="width: 0%"></div>
+                        </div>
+                        <span id="mem-used" class="stat-value">—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Available</span>
+                        <span id="mem-available" class="stat-value cyan">—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Total</span>
+                        <span id="mem-total" class="stat-value dim">—</span>
+                    </div>
+                </div>
+                <div class="swap-section">
+                    <h3>Swap</h3>
+                    <div class="stat-row">
+                        <span class="stat-label">Usage</span>
+                        <div class="stat-bar-container">
+                            <div id="swap-bar" class="stat-bar purple" style="width: 0%"></div>
+                        </div>
+                        <span id="swap-pct" class="stat-value">—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Used / Total</span>
+                        <span id="swap-detail" class="stat-value dim">—</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Network Panel -->
+        <section class="panel network-panel" id="network-panel">
+            <div class="panel-header">
+                <span class="panel-icon">🌐</span>
+                <h2>Network</h2>
+            </div>
+            <div class="panel-body">
+                <div class="net-speeds">
+                    <div class="net-speed upload">
+                        <span class="net-arrow">↑</span>
+                        <span class="net-label">Upload</span>
+                        <span id="net-upload" class="net-value">0 B/s</span>
+                    </div>
+                    <div class="net-speed download">
+                        <span class="net-arrow">↓</span>
+                        <span class="net-label">Download</span>
+                        <span id="net-download" class="net-value">0 B/s</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="net-chart"></canvas>
+                </div>
+                <div class="net-totals">
+                    <div class="meta-item">
+                        <span class="meta-label">Total Sent</span>
+                        <span id="net-total-sent" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Total Received</span>
+                        <span id="net-total-recv" class="meta-value">—</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Disk Panel -->
+        <section class="panel disk-panel" id="disk-panel">
+            <div class="panel-header">
+                <span class="panel-icon">💾</span>
+                <h2>Disk</h2>
+            </div>
+            <div class="panel-body">
+                <div id="disk-partitions" class="disk-list"></div>
+                <div class="disk-io">
+                    <div class="meta-item">
+                        <span class="meta-label">Read</span>
+                        <span id="disk-read" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Write</span>
+                        <span id="disk-write" class="meta-value">—</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Processes Panel (Full Width) -->
+        <section class="panel process-panel" id="process-panel">
+            <div class="panel-header">
+                <span class="panel-icon">📋</span>
+                <h2>Processes</h2>
+                <div class="proc-controls">
+                    <span id="proc-counts" class="header-tag dim">Total: —</span>
+                    <select id="proc-sort" class="proc-select">
+                        <option value="cpu">Sort: CPU%</option>
+                        <option value="memory">Sort: MEM%</option>
+                        <option value="pid">Sort: PID</option>
+                        <option value="name">Sort: Name</option>
+                    </select>
+                    <input type="text" id="proc-filter" class="proc-input" placeholder="Filter by name...">
+                </div>
+            </div>
+            <div class="panel-body">
+                <table id="process-table" class="process-table">
+                    <thead>
+                        <tr>
+                            <th>PID</th>
+                            <th>Name</th>
+                            <th>CPU %</th>
+                            <th>MEM %</th>
+                            <th>Status</th>
+                            <th>User</th>
+                        </tr>
+                    </thead>
+                    <tbody id="process-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer id="main-footer">
+        <span>System Monitor Dashboard</span>
+        <span class="footer-sep">│</span>
+        <span>Auto-refresh: 1s</span>
+        <span class="footer-sep">│</span>
+        <span id="last-update">Last update: —</span>
+        <span class="footer-sep">│</span>
+        <span class="footer-viva">"CLI-based OS monitoring tool with localhost visualization layer"</span>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
